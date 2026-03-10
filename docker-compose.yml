@@ -1,0 +1,60 @@
+services:
+  backend:
+    container_name: transcription_backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=transcription
+      - POSTGRES_HOST=db
+      - QDRANT_HOST=qdrant
+    depends_on:
+      - db
+      - qdrant
+
+  frontend:
+    container_name: transcription_frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+
+  db:
+    container_name: transcription_db
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: transcription
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  qdrant:
+    container_name: qdrant_rag
+    image: qdrant/qdrant:latest
+    ports:
+      - "6335:6333"
+      - "6336:6334"
+    volumes:
+      - /home/chrissys/rag_data_fast/qdrant_storage:/qdrant/storage
+    restart: always
+
+volumes:
+  postgres_data:
+  qdrant_storage:
